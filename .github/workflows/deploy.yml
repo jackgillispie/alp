@@ -2,6 +2,9 @@ name: Deploy
 
 # main → dev automatically. prod only by manual dispatch, gated by the "prod" GitHub environment
 # (configure required reviewers there). AWS access is via OIDC; no stored AWS keys.
+#
+# Development never depends on AWS: CI always runs, and the deploy job is skipped until the
+# repository variable DEPLOY_ENABLED is set to 'true' (after the AWS bootstrap in infra/README.md).
 on:
   push:
     branches: [main]
@@ -26,6 +29,8 @@ jobs:
 
   deploy:
     needs: ci
+    # A repository-level variable: environment variables aren't available until the job starts.
+    if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: ${{ github.event.inputs.environment || 'dev' }}
@@ -38,19 +43,19 @@ jobs:
       TF_VAR_auth_domain_prefix: ${{ vars.AUTH_DOMAIN_PREFIX }}
       TF_VAR_alert_emails: ${{ vars.ALERT_EMAILS || '[]' }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: build
           path: apps
       - name: Check build artifact
         # upload-artifact roots multi-path uploads at their common ancestor (apps/).
         run: test -f apps/api/dist/lambda/index.mjs && test -f apps/web/dist/web/browser/index.html
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: '~1.16'
           terraform_wrapper: false

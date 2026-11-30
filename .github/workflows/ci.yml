@@ -1,9 +1,12 @@
 name: CI
 
-# Runs on pull requests, and on main via deploy.yml (which calls this workflow first).
+# Runs on pull requests, on main via deploy.yml (which calls this workflow first), and on manual
+# dispatch (used by regulatory-data.yml, whose PRs don't trigger pull_request workflows).
+# Needs no AWS account or credentials.
 on:
   pull_request:
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -29,18 +32,13 @@ jobs:
         run: npm run build --workspace @alp/domain
       - run: npm run lint
       - run: npm run typecheck
-      - name: Unit tests with coverage thresholds
+      - name: Unit tests with coverage thresholds (incl. regulatory data integrity tests)
         run: npm test
-      - name: Verify regulatory data matches the parser
-        run: |
-          # Re-parsing cached eCFR text is not possible in CI (snapshots are not committed), so
-          # check the committed data loads and passes the integrity tests (part of npm test).
-          test -s packages/domain/src/data/dot-hmt.json
       - name: Build API bundle and web app
         run: |
           npm run build --workspace @alp/api
           npm run build --workspace @alp/web
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: build
           path: |
@@ -49,13 +47,34 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # From the release's gitleaks_<version>_checksums.txt. Update both lines together.
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # scan every commit, not just the latest
+      - name: Install gitleaks (checksum-verified release binary)
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum --check --strict -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+      - name: Scan git history for secrets
+        run: /tmp/gitleaks git --redact --no-banner --verbose .
+
   dependencies:
     name: Dependency audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -68,25 +87,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: '~1.16'
       - run: terraform fmt -check -recursive infra
-      - name: Validate each stack
+      - name: Validate each stack (no backend, no AWS credentials)
         run: |
           mkdir -p apps/api/dist/lambda && echo 'export const handler = () => {}' > apps/api/dist/lambda/index.mjs
           for dir in infra/bootstrap infra/envs/dev infra/envs/prod; do
             terraform -chdir="$dir" init -backend=false -input=false
             terraform -chdir="$dir" validate
           done
-      - uses: terraform-linters/setup-tflint@v4
+      - uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4.1.1
       - run: tflint --init --config "$PWD/infra/.tflint.hcl"
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - run: tflint --recursive --chdir infra --config "$PWD/infra/.tflint.hcl"
       - name: IaC security scan
-        uses: aquasecurity/trivy-action@v0.36.0
+        # v0.36.0 postdates the March 2026 tag hijack (CVE-2026-33634) and is an immutable release.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: config
           scan-ref: infra

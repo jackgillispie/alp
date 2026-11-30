@@ -44,7 +44,9 @@ npm run dev:api                          # http://localhost:3000/api  (terminal 
 npm run dev:web                          # http://localhost:4300      (terminal 2, proxies /api)
 ```
 
-Locally there is no sign-in (no `/config.json`), and lookups are cached in memory.
+Locally there is no sign-in (no `/config.json`), and lookups are cached in memory. Development,
+tests and CI need no AWS account: the deploy job stays off until the repository variable
+`DEPLOY_ENABLED` is set (see [infra/README.md](infra/README.md)).
 
 ## Common commands
 

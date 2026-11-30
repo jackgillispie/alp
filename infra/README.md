@@ -36,9 +36,13 @@ envs/dev, envs/prod  thin roots with environment-specific settings
    | `AUTH_DOMAIN_PREFIX`  | globally unique, e.g. `alp-dev-yourco`   |
    | `ALERT_EMAILS`        | JSON list, e.g. `["oncall@yourco.com"]`  |
 
-3. **Deploy.** Push to `main` for dev, or run the _Deploy_ workflow with `prod`.
+3. **Turn on deploys.** Add a **repository** variable (Settings → Secrets and variables →
+   Actions → Variables) named `DEPLOY_ENABLED` with the value `true`. Until it is set, pushes to
+   `main` run CI but skip the deploy job, so development doesn't need an AWS account.
 
-4. **After the first deploy:**
+4. **Deploy.** Push to `main` for dev, or run the _Deploy_ workflow with `prod`.
+
+5. **After the first deploy:**
    - Confirm the SNS subscription emails.
    - Activate the `Project` cost allocation tag in Billing so the budget filter applies.
    - Create users and add them to groups:
