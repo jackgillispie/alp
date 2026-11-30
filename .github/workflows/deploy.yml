@@ -46,7 +46,7 @@ jobs:
       - name: Check build artifact
         # upload-artifact roots multi-path uploads at their common ancestor (apps/).
         run: test -f apps/api/dist/lambda/index.mjs && test -f apps/web/dist/web/browser/index.html
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
