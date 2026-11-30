@@ -1,0 +1,32 @@
+{
+  "name": "@alp/domain",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Pure, framework-free hazardous waste identification, classification and packing rules.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./regulatory-data": {
+      "types": "./dist/regulatory/datasets.d.ts",
+      "default": "./dist/regulatory/datasets.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "import": "node scripts/import-ecfr.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@vitest/coverage-v8": "^4.0.8"
+  }
+}

@@ -1,0 +1,127 @@
+<h1>Identify a chemical</h1>
+<p class="hint">
+  Search by chemical name, CAS number (67-64-1), UN/NA number (UN1090), RCRA waste code (U002) or
+  PubChem CID, or read a container label with the camera.
+</p>
+
+<div class="tabs" role="group" aria-label="Identification method">
+  <button
+    type="button"
+    class="btn"
+    [class.secondary]="mode() !== 'search'"
+    [attr.aria-pressed]="mode() === 'search'"
+    (click)="mode.set('search')"
+  >
+    Name or ID
+  </button>
+  <button
+    type="button"
+    class="btn"
+    [class.secondary]="mode() !== 'photo'"
+    [attr.aria-pressed]="mode() === 'photo'"
+    (click)="mode.set('photo')"
+  >
+    Photo of label
+  </button>
+  <a class="btn secondary" routerLink="/unknown">Can't identify it?</a>
+</div>
+
+@if (mode() === 'search') {
+  <form class="card" role="search" (submit)="onSubmit($event)">
+    <div class="field">
+      <label for="q">Chemical name or identifier</label>
+      <input
+        id="q"
+        type="search"
+        [formControl]="query"
+        list="q-suggestions"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        aria-describedby="q-hint"
+        [attr.aria-invalid]="query.touched && query.invalid"
+      />
+      <datalist id="q-suggestions">
+        @for (s of suggestions(); track s) {
+          <option [value]="s"></option>
+        }
+      </datalist>
+      <span id="q-hint" class="hint">CAS numbers are checked against their check digit.</span>
+      @if (query.touched && query.hasError('required')) {
+        <span class="hint" role="alert">Enter a name or identifier.</span>
+      }
+    </div>
+    <button class="btn" type="submit" [disabled]="loading()">Search</button>
+  </form>
+} @else {
+  <alp-photo-identify (searchFor)="search($event)" />
+}
+
+<div aria-live="polite" aria-busy="{{ loading() }}">
+  @if (loading()) {
+    <p role="status">Searching…</p>
+  }
+  @if (error()) {
+    <div class="sev sev-violation" role="alert"><strong>Error:</strong> {{ error() }}</div>
+  }
+  @if (added()) {
+    <div class="sev sev-ok" role="status">{{ added() }}</div>
+  }
+
+  @if (result(); as r) {
+    <h2>Results for “{{ r.query.value }}”</h2>
+    @if (r.query.kind === 'cas' && !r.query.valid) {
+      <div class="sev sev-warning">
+        <strong>Caution:</strong> {{ r.query.value }} fails the CAS check digit. Re-read the label;
+        one digit is likely wrong.
+      </div>
+    }
+
+    @if (r.listed; as w) {
+      <section class="card" aria-labelledby="listed-h">
+        <h3 id="listed-h">RCRA {{ w.list }}-listed waste {{ w.code }}</h3>
+        <p>
+          {{ w.names.join(' · ') }}
+          @if (w.cas) {
+            <span>(CAS {{ w.cas }})</span>
+          }
+        </p>
+        <p class="cite">
+          40 CFR 261.33({{ w.list === 'P' ? 'e' : 'f' }}) · hazard codes
+          {{ w.hazardCodes.join(', ') }}
+        </p>
+      </section>
+    }
+
+    @if (r.candidates.length) {
+      <section aria-labelledby="compounds-h">
+        <h3 id="compounds-h">Compounds</h3>
+        <ul class="results">
+          @for (c of r.candidates; track c.cid) {
+            <li>
+              <a class="result" [routerLink]="['/chemical', c.cid]">
+                <strong>{{ c.name }}</strong>
+                <span class="hint">{{ c.formula }} · PubChem CID {{ c.cid }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (r.hmt.length) {
+      <section aria-labelledby="hmt-h">
+        <h3 id="hmt-h">DOT Hazardous Materials Table</h3>
+        <alp-hmt-table [entries]="r.hmt" [selectable]="true" (selected)="addToPack($event)" />
+      </section>
+    }
+
+    @if (!r.candidates.length && !r.hmt.length && !r.listed) {
+      <div class="sev sev-info">
+        <strong>No matches.</strong> Check spelling, try a synonym or the CAS number, or
+        <a routerLink="/unknown">treat it as an unknown</a> and follow the field test plan.
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,72 @@
+name: Deploy
+
+# main → dev automatically. prod only by manual dispatch, gated by the "prod" GitHub environment
+# (configure required reviewers there). AWS access is via OIDC; no stored AWS keys.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'dev' }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ github.event.inputs.environment || 'dev' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ENV_DIR: infra/envs/${{ github.event.inputs.environment || 'dev' }}
+      TF_IN_AUTOMATION: 'true'
+      TF_VAR_auth_domain_prefix: ${{ vars.AUTH_DOMAIN_PREFIX }}
+      TF_VAR_alert_emails: ${{ vars.ALERT_EMAILS || '[]' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: apps
+      - name: Check build artifact
+        # upload-artifact roots multi-path uploads at their common ancestor (apps/).
+        run: test -f apps/api/dist/lambda/index.mjs && test -f apps/web/dist/web/browser/index.html
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '~1.16'
+          terraform_wrapper: false
+      - name: Terraform init
+        run: >
+          terraform -chdir="$ENV_DIR" init -input=false
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="region=${{ vars.AWS_REGION || 'us-east-1' }}"
+      - name: Terraform plan
+        run: terraform -chdir="$ENV_DIR" plan -input=false -out=tfplan
+      - name: Terraform apply
+        run: terraform -chdir="$ENV_DIR" apply -input=false tfplan
+      - name: Publish web app
+        run: bash scripts/deploy-web.sh "$ENV_DIR"
+      - name: Smoke test
+        run: |
+          url=$(terraform -chdir="$ENV_DIR" output -raw app_url)
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 "$url/api/health"
+          curl --fail --silent --show-error --head "$url/" | grep -i 'content-security-policy'

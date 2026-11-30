@@ -1,0 +1,267 @@
+<h1>Unknown material</h1>
+<p class="hint">
+  Record what you can see without opening the container. You'll get stop conditions, PPE and an
+  ordered field test plan. Then enter the test results to get hazard categories, RCRA
+  characteristics and candidate DOT descriptions.
+</p>
+
+<form class="card" [formGroup]="observations" (ngSubmit)="buildPlan()" aria-labelledby="obs-h">
+  <h2 id="obs-h">1. Observations</h2>
+  <div class="row">
+    <div class="field">
+      <label for="containerType">Container</label>
+      <select id="containerType" formControlName="containerType">
+        <option value="">Not recorded</option>
+        <option value="glass-bottle">Glass bottle</option>
+        <option value="plastic-bottle">Plastic bottle</option>
+        <option value="metal-can">Metal can</option>
+        <option value="drum">Drum</option>
+        <option value="cylinder">Gas cylinder</option>
+        <option value="aerosol">Aerosol</option>
+        <option value="ampule">Ampule</option>
+        <option value="bag-or-box">Bag or box</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="physicalState">Physical state</label>
+      <select id="physicalState" formControlName="physicalState">
+        <option value="unknown">Unknown</option>
+        <option value="liquid">Liquid</option>
+        <option value="solid">Solid</option>
+        <option value="sludge">Sludge</option>
+        <option value="multi-phase">Multiple phases</option>
+        <option value="gas">Gas</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="label">Label</label>
+      <select id="label" formControlName="label">
+        <option value="none">None</option>
+        <option value="partial">Partial / damaged</option>
+        <option value="legible">Legible</option>
+      </select>
+    </div>
+  </div>
+
+  <label class="check"
+    ><input type="checkbox" formControlName="radiationAboveBackground" /> Radiation survey above
+    background</label
+  >
+
+  <fieldset formGroupName="conditions">
+    <legend>Container condition</legend>
+    <div class="checks">
+      @for (o of conditionOptions; track o[0]) {
+        <label class="check"><input type="checkbox" [formControlName]="o[0]" /> {{ o[1] }}</label>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset formGroupName="suspected">
+    <legend>Suspected from labels, markings or history</legend>
+    <div class="checks">
+      @for (o of suspicionOptions; track o[0]) {
+        <label class="check"><input type="checkbox" [formControlName]="o[0]" /> {{ o[1] }}</label>
+      }
+    </div>
+  </fieldset>
+
+  <div class="field">
+    <label for="notes">Notes (label fragments, location, process)</label>
+    <textarea id="notes" rows="2" formControlName="notes" maxlength="2000"></textarea>
+  </div>
+  <button class="btn" type="submit">Build test plan</button>
+</form>
+
+@if (plan(); as p) {
+  <section aria-labelledby="plan-h">
+    <h2 id="plan-h" #planHeading tabindex="-1">2. Test plan</h2>
+    @for (s of p.stop; track s.id) {
+      <div class="sev sev-stop" role="alert">
+        <strong><span aria-hidden="true">⛔</span> STOP:</strong> {{ s.message }}
+        <div><strong>Action:</strong> {{ s.action }}</div>
+      </div>
+    }
+    @if (p.stop.length) {
+      <p>
+        <strong>Do not open or sample.</strong> Only the non-invasive steps below apply until a
+        specialist clears the container.
+      </p>
+    }
+
+    <div class="card">
+      <h3>PPE and monitoring</h3>
+      <ul>
+        @for (x of p.ppe; track x) {
+          <li>{{ x }}</li>
+        }
+      </ul>
+    </div>
+
+    <ol class="steps">
+      @for (step of p.steps; track step.id) {
+        <li class="card">
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.purpose }}</p>
+          <h4>Procedure</h4>
+          <ol>
+            @for (x of step.procedure; track x) {
+              <li>{{ x }}</li>
+            }
+          </ol>
+          <h4>Interpretation</h4>
+          <ul>
+            @for (x of step.interpretation; track x) {
+              <li>{{ x }}</li>
+            }
+          </ul>
+          @for (x of step.cautions; track x) {
+            <div class="sev sev-warning">
+              <strong><span aria-hidden="true">⚠</span> Caution:</strong> {{ x }}
+            </div>
+          }
+          @if (step.confirm?.length) {
+            <p class="cite">Lab confirmation: {{ step.confirm!.join('; ') }}</p>
+          }
+        </li>
+      }
+    </ol>
+
+    <div class="card">
+      <h3>Laboratory analysis</h3>
+      <ul>
+        @for (x of p.laboratory; track x) {
+          <li>{{ x }}</li>
+        }
+      </ul>
+    </div>
+    <p class="hint">{{ p.disclaimer }}</p>
+  </section>
+
+  @if (!p.stop.length) {
+    <form class="card" [formGroup]="results" (ngSubmit)="interpret()" aria-labelledby="res-h">
+      <h2 id="res-h">3. Test results</h2>
+      <p class="hint">Leave a test blank if you did not run it.</p>
+      <div class="row">
+        <div class="field">
+          <label for="r-state">Physical state</label>
+          <select id="r-state" formControlName="physicalState">
+            <option value="liquid">Liquid</option>
+            <option value="solid">Solid</option>
+            <option value="sludge">Sludge</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="r-water">Reaction with water</label>
+          <select id="r-water" formControlName="waterReaction">
+            <option value="">Not tested</option>
+            <option value="none">None</option>
+            <option value="heat">Heat</option>
+            <option value="gas">Gas / fizzing</option>
+            <option value="fire">Fire or sparks</option>
+            <option value="violent">Violent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="r-sol">Solubility in water</label>
+          <select id="r-sol" formControlName="waterSolubility">
+            <option value="">Not tested</option>
+            <option value="soluble">Soluble</option>
+            <option value="partial">Partly soluble</option>
+            <option value="floats">Insoluble, floats</option>
+            <option value="sinks">Insoluble, sinks</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="r-ph">pH</label>
+          <input
+            id="r-ph"
+            type="number"
+            inputmode="decimal"
+            step="0.1"
+            min="-2"
+            max="16"
+            formControlName="pH"
+          />
+        </div>
+        <div class="field">
+          <label for="r-perox">Peroxides (ppm)</label>
+          <input
+            id="r-perox"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            formControlName="peroxidePpm"
+          />
+        </div>
+        <div class="field">
+          <label for="r-fp">Flash point (°C), if measured</label>
+          <input id="r-fp" type="number" inputmode="decimal" formControlName="flashPointC" />
+        </div>
+        @for (
+          t of [
+            ['oxidizer', 'Oxidizer (KI-starch)'],
+            ['ignites', 'Ignitability screen'],
+            ['cyanide', 'Cyanide'],
+            ['sulfide', 'Sulfide'],
+            ['halogen', 'Halogen (Beilstein)'],
+            ['pcb', 'PCB screen'],
+          ];
+          track t[0]
+        ) {
+          <div class="field">
+            <label [for]="'r-' + t[0]">{{ t[1] }}</label>
+            <select [id]="'r-' + t[0]" [formControlName]="t[0]">
+              <option value="">Not tested</option>
+              <option value="yes">Positive</option>
+              <option value="no">Negative</option>
+            </select>
+          </div>
+        }
+      </div>
+      <button class="btn" type="submit">Interpret results</button>
+    </form>
+  }
+}
+
+@if (interpretation(); as i) {
+  <section aria-labelledby="int-h">
+    <h2 id="int-h" #resultHeading tabindex="-1">4. Interpretation</h2>
+    <alp-issue-list [issues]="i.issues" />
+    <div class="card">
+      <h3>Hazard categories</h3>
+      <p>{{ i.categories.join(', ') }}</p>
+      <h3>Compatibility groups</h3>
+      <p>
+        @for (g of i.reactiveGroups; track g; let last = $last) {
+          {{ groups[g] }}{{ last ? '' : ', ' }}
+        } @empty {
+          None indicated
+        }
+      </p>
+    </div>
+    <h3>RCRA characteristics</h3>
+    <alp-finding-table [findings]="i.rcra" caption="RCRA characteristic findings" />
+    @if (i.dotCandidates.length) {
+      <h3>Candidate DOT descriptions</h3>
+      <ul>
+        @for (d of i.dotCandidates; track d.id) {
+          <li>
+            <strong>{{ d.id }} {{ d.description }}</strong> — {{ d.reason }}
+          </li>
+        }
+      </ul>
+      <p class="hint">
+        Choose the most specific accurate description (49 CFR 172.101(c)) and add technical names
+        where required.
+      </p>
+    }
+    <div class="actions">
+      <button class="btn" type="button" (click)="addToPack()">Add to lab pack</button>
+      @if (added()) {
+        <span role="status" class="sev sev-ok">Added. <a routerLink="/pack">Open lab pack</a></span>
+      }
+    </div>
+  </section>
+}

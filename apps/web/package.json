@@ -1,0 +1,44 @@
+{
+  "name": "@alp/web",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Field chemist web app (installable PWA): identify, assess, test unknowns, and plan packs.",
+  "scripts": {
+    "ng": "ng",
+    "prestart": "node scripts/copy-ocr-assets.mjs",
+    "start": "ng serve --proxy-config proxy.conf.json --port 4300",
+    "prebuild": "node scripts/copy-ocr-assets.mjs",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test --watch=false --coverage",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@alp/domain": "*",
+    "@angular/common": "^21.2.0",
+    "@angular/compiler": "^21.2.0",
+    "@angular/core": "^21.2.0",
+    "@angular/forms": "^21.2.0",
+    "@angular/platform-browser": "^21.2.0",
+    "@angular/router": "^21.2.0",
+    "@angular/service-worker": "^21.2.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "rxjs": "~7.8.0",
+    "tesseract.js": "^7.0.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.2.27",
+    "@angular/cli": "^21.2.27",
+    "@angular/compiler-cli": "^21.2.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "angular-eslint": "21.4.0",
+    "axe-core": "^4.14.0",
+    "jsdom": "^28.0.0",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
+  }
+}

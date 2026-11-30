@@ -1,0 +1,4 @@
+auth_domain_prefix = "alp-prod-yourcompany"
+alert_emails       = ["oncall@example.com"]
+allowed_countries  = ["US"]
+monthly_budget_usd = 50

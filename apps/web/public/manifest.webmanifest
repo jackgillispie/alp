@@ -1,0 +1,14 @@
+{
+  "name": "ALP Field Chemist",
+  "short_name": "Field Chem",
+  "description": "Identify hazardous waste, plan field tests for unknowns, and check lab packs against EPA and DOT rules.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#0b3d5c",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (git-ignored values are fine to commit here; nothing is secret).
+auth_domain_prefix = "alp-dev-yourcompany"
+alert_emails       = ["oncall@example.com"]

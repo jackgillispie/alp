@@ -1,0 +1,9 @@
+dist
+coverage
+node_modules
+.angular
+packages/domain/src/data/*.json
+packages/domain/scripts/ecfr-snapshots
+apps/api/test/fixtures
+infra/**/.terraform
+package-lock.json

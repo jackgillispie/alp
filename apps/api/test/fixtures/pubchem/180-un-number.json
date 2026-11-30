@@ -1,0 +1,138 @@
+{
+  "Record": {
+    "RecordType": "CID",
+    "RecordNumber": 180,
+    "RecordTitle": "Acetone",
+    "Section": [
+      {
+        "TOCHeading": "Names and Identifiers",
+        "Description": "Chemical names, synonyms, identifiers, and descriptors.",
+        "Section": [
+          {
+            "TOCHeading": "Other Identifiers",
+            "Description": "Other identifiers assigned to this chemical.",
+            "Section": [
+              {
+                "TOCHeading": "UN Number",
+                "Description": "United Nations numbers (UN numbers) are four-digit numbers assigned by the United Nations Committee of Experts on the Transport of Dangerous Goods. They are used in international commerce and transportation to identify hazardous materials and articles (such as explosives, flammable liquids, oxidizers, toxic liquids, etc.). With a few exceptions, UN numbers are usually identical to DOT (Department of Transportation) IDs [also known as NA (North America) numbers], which are issued by the United States Department of Transportation. Therefore, UN numbers are also called DOT IDs and NA numbers.",
+                "URL": "https://www.phmsa.dot.gov/hazmat/erg/emergency-response-guidebook-erg",
+                "Information": [
+                  {
+                    "ReferenceNumber": 53,
+                    "URL": "https://pubchem.ncbi.nlm.nih.gov/erg/#1090",
+                    "Value": {
+                      "StringWithMarkup": [
+                        {
+                          "String": "1090"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "ReferenceNumber": 72,
+                    "URL": "https://pubchem.ncbi.nlm.nih.gov/erg/#1090",
+                    "Value": {
+                      "StringWithMarkup": [
+                        {
+                          "String": "1090"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "ReferenceNumber": 111,
+                    "URL": "https://pubchem.ncbi.nlm.nih.gov/erg/#1090",
+                    "Value": {
+                      "StringWithMarkup": [
+                        {
+                          "String": "1090"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "ReferenceNumber": 195,
+                    "URL": "https://pubchem.ncbi.nlm.nih.gov/erg/#1090",
+                    "Value": {
+                      "StringWithMarkup": [
+                        {
+                          "String": "1090"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "ReferenceNumber": 199,
+                    "URL": "https://pubchem.ncbi.nlm.nih.gov/erg/#1090",
+                    "Value": {
+                      "StringWithMarkup": [
+                        {
+                          "String": "1090"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Reference": [
+      {
+        "ReferenceNumber": 53,
+        "SourceName": "CAMEO Chemicals",
+        "SourceID": "8",
+        "Name": "ACETONE",
+        "Description": "CAMEO Chemicals is a chemical database designed for people who are involved in hazardous material incident response and planning. CAMEO Chemicals contains a library with thousands of datasheets containing response-related information and recommendations for hazardous materials that are commonly transported, used, or stored in the United States. CAMEO Chemicals was developed by the National Oceanic and Atmospheric Administration's Office of Response and Restoration in partnership with the Environmental Protection Agency's Office of Emergency Management.",
+        "URL": "https://cameochemicals.noaa.gov/chemical/8",
+        "LicenseNote": "CAMEO Chemicals and all other CAMEO products are available at no charge to those organizations and individuals (recipients) responsible for the safe handling of chemicals. However, some of the chemical data itself is subject to the copyright restrictions of the companies or organizations that provided the data.",
+        "LicenseURL": "https://cameochemicals.noaa.gov/help/reference/terms_and_conditions.htm?d_f=false",
+        "ANID": 756409
+      },
+      {
+        "ReferenceNumber": 72,
+        "SourceName": "Emergency Response Guidebook (ERG)",
+        "SourceID": "9d2eb53852896c98c9ea9243c373c0d8",
+        "Name": "Acetone",
+        "Description": "The Emergency Response Guidebook 2024 provides first responders with a manual intended for use during the initial phase of a transportation incident involving hazardous materials/dangerous goods. PubChem integration of ERG information provides more opportunities for users/first responders to find ERG data and additional safety, toxicity, and more chemical information. For more information, please visit ERG and/or the ERG summary table (https://pubchem.ncbi.nlm.nih.gov/erg/).",
+        "URL": "https://pubchem.ncbi.nlm.nih.gov/erg/",
+        "LicenseURL": "https://www.transportation.gov/web-policies",
+        "ANID": 39281689
+      },
+      {
+        "ReferenceNumber": 111,
+        "SourceName": "ILO-WHO International Chemical Safety Cards (ICSCs)",
+        "SourceID": "0087",
+        "Name": "ACETONE",
+        "Description": "The International Chemical Safety Cards (ICSCs) are data sheets intended to provide essential safety and health information on chemicals in a clear and concise way. The primary aim of the Cards is to promote the safe use of chemicals in the workplace.",
+        "URL": "https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=0087",
+        "LicenseNote": "Creative Commons CC BY 4.0",
+        "LicenseURL": "https://www.ilo.org/global/copyright/lang--en/index.htm",
+        "ANID": 2260003
+      },
+      {
+        "ReferenceNumber": 195,
+        "SourceName": "The National Institute for Occupational Safety and Health (NIOSH)",
+        "SourceID": "npgd0004",
+        "Name": "Acetone",
+        "Description": "The NIOSH Pocket Guide to Chemical Hazards is intended as a source of general industrial hygiene information on several hundred chemicals/classes for workers, employers, and occupational health professionals. Read more: https://www.cdc.gov/niosh/npg/",
+        "URL": "https://www.cdc.gov/niosh/npg/npgd0004.html",
+        "LicenseNote": "The information provided using CDC Web site is only intended to be general summary information to the public. It is not intended to take the place of either the written law or regulations.",
+        "LicenseURL": "https://www.cdc.gov/Other/disclaimer.html",
+        "ANID": 2266304
+      },
+      {
+        "ReferenceNumber": 199,
+        "SourceName": "US Code of Federal Regulations, Hazardous Materials, 49 CFR Part 172",
+        "SourceID": "bb146bd12e2a63a9511a3a8b8e69aee3",
+        "Name": "Acetone",
+        "Description": "The DOT hazard classification information are extracted from the 49 eCFR § 172.101 Hazardous Materials Table. More details can be found at the original website from the URL above.",
+        "URL": "https://www.ecfr.gov/current/title-49/subtitle-B/chapter-I/subchapter-C/part-172/subpart-B/section-172.101",
+        "LicenseURL": "https://www.ecfr.gov/reader-aids/government-policy-and-ofr-procedures/about-this-site#legal-status",
+        "ANID": 49729824
+      }
+    ]
+  }
+}

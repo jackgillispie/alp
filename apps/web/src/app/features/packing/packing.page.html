@@ -1,0 +1,236 @@
+<h1>Lab pack</h1>
+<p class="hint">
+  Build one outer packaging at a time. Checks run on this device against 49 CFR 173.12(b) (lab pack
+  exception), 40 CFR 264.316(d) / 265.316(d) (incompatible wastes) and 49 CFR 177.848 (highway
+  segregation). The pack is saved on this device only.
+</p>
+
+<p class="visually-hidden" role="status" aria-live="polite">{{ announce() }}</p>
+
+<section class="card" aria-labelledby="outer-h">
+  <h2 id="outer-h">Outer packaging</h2>
+  <div class="row">
+    <div class="field">
+      <label for="outer">Packaging</label>
+      <select
+        id="outer"
+        [value]="store.settings().outer"
+        (change)="setOuter($any($event.target).value)"
+      >
+        @for (o of outers; track o[0]) {
+          <option [value]="o[0]">{{ o[1].label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="level">Marked performance level</label>
+      <select
+        id="level"
+        [value]="store.settings().performanceLevel"
+        (change)="setLevel($any($event.target).value)"
+      >
+        <option value="I">Packing Group I (X)</option>
+        <option value="II">Packing Group II (Y)</option>
+        <option value="III">Packing Group III (Z)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="gross">Gross weight (kg)</label>
+      <input
+        id="gross"
+        type="number"
+        inputmode="decimal"
+        min="0"
+        [value]="store.settings().grossKg ?? ''"
+        (change)="setGross($any($event.target).value)"
+        aria-describedby="gross-hint"
+      />
+      <span id="gross-hint" class="hint">Maximum 205 kg (452 lb).</span>
+    </div>
+  </div>
+  <label class="check">
+    <input
+      type="checkbox"
+      [checked]="store.settings().absorbentSufficient"
+      (change)="setAbsorbent($any($event.target).checked)"
+    />
+    Compatible absorbent sufficient for all liquid contents
+  </label>
+</section>
+
+<section aria-labelledby="results-h">
+  <h2 id="results-h">Checks</h2>
+  <div aria-live="polite">
+    @if (store.labPack(); as r) {
+      @if (r.ok) {
+        <div class="sev sev-ok">
+          <strong><span aria-hidden="true">✔</span> No violations found</strong> for this outer
+          packaging.
+        </div>
+      }
+      <alp-issue-list [issues]="r.issues" />
+    } @else {
+      <p>Add items to check the pack.</p>
+    }
+    @if (store.segregation(); as s) {
+      @if (s.issues.length) {
+        <h3>Vehicle segregation (if loaded together)</h3>
+        <alp-issue-list [issues]="s.issues" />
+      }
+    }
+  </div>
+</section>
+
+<section aria-labelledby="items-h">
+  <h2 id="items-h">Items ({{ store.items().length }})</h2>
+  @if (store.items().length) {
+    <div class="table-wrap">
+      <table>
+        <caption class="visually-hidden">
+          Items in this lab pack
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Class / PG</th>
+            <th scope="col">Inner</th>
+            <th scope="col">Groups</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of store.items(); track item.id) {
+            <tr>
+              <th scope="row">
+                {{ item.name }}
+                @if (item.unNumber) {
+                  <div class="hint">{{ item.unNumber }}</div>
+                }
+              </th>
+              <td>{{ item.hazardClass }} / {{ item.packingGroup ?? '—' }}</td>
+              <td>
+                {{ item.inner.capacityL }} L {{ item.inner.material }}, {{ item.physicalState }}
+              </td>
+              <td>
+                <div class="item-groups">
+                  @for (g of item.reactiveGroups; track g) {
+                    <span class="badge">{{ groupLabel(g) }}</span>
+                  } @empty {
+                    <span class="hint">None</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <div class="actions">
+                  <button class="btn secondary" type="button" (click)="edit(item)">
+                    Edit<span class="visually-hidden"> {{ item.name }}</span>
+                  </button>
+                  <button class="btn secondary" type="button" (click)="remove(item)">
+                    Remove<span class="visually-hidden"> {{ item.name }}</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button class="btn secondary" type="button" (click)="store.clear()">Clear all items</button>
+    </div>
+  } @else {
+    <p>
+      No items yet. Add them below, or from an <a routerLink="/">identified chemical</a> or an
+      <a routerLink="/unknown">unknown</a>.
+    </p>
+  }
+</section>
+
+<form class="card" [formGroup]="form" (ngSubmit)="save()" aria-labelledby="add-h">
+  <h2 id="add-h">{{ editing() ? 'Edit item' : 'Add item' }}</h2>
+  <div class="field">
+    <label for="item-name">Name</label>
+    <input
+      id="item-name"
+      type="text"
+      formControlName="name"
+      [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+    />
+    @if (form.controls.name.touched && form.controls.name.invalid) {
+      <span class="hint" role="alert">Enter a name.</span>
+    }
+  </div>
+  <div class="row">
+    <div class="field">
+      <label for="item-class">DOT class</label>
+      <select id="item-class" formControlName="hazardClass">
+        @for (c of classes; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+        <option value="2.1">2.1 (not eligible)</option>
+        <option value="2.2">2.2 (not eligible)</option>
+        <option value="2.3">2.3 (not eligible)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="item-pg">Packing group</label>
+      <select id="item-pg" formControlName="packingGroup">
+        <option value="">None / unknown</option>
+        <option value="I">I</option>
+        <option value="II">II</option>
+        <option value="III">III</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="item-state">State</label>
+      <select id="item-state" formControlName="physicalState">
+        <option value="liquid">Liquid</option>
+        <option value="solid">Solid</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="item-material">Inner packaging</label>
+      <select id="item-material" formControlName="material">
+        <option value="glass">Glass (≤ 4 L)</option>
+        <option value="plastic">Plastic (≤ 20 L)</option>
+        <option value="metal">Metal (≤ 20 L)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="item-cap">Inner capacity (L)</label>
+      <input
+        id="item-cap"
+        type="number"
+        inputmode="decimal"
+        step="0.001"
+        min="0"
+        formControlName="capacityL"
+      />
+    </div>
+  </div>
+  <label class="check"
+    ><input type="checkbox" formControlName="poisonInhalationHazard" /> Poison inhalation hazard
+    (PIH)</label
+  >
+
+  <fieldset formGroupName="groups">
+    <legend>Compatibility groups</legend>
+    <div class="actions">
+      <button class="btn secondary" type="button" (click)="suggest()">
+        Suggest from name and class
+      </button>
+    </div>
+    <div class="checks">
+      @for (g of groupOptions; track g[0]) {
+        <label class="check"><input type="checkbox" [formControlName]="g[0]" /> {{ g[1] }}</label>
+      }
+    </div>
+  </fieldset>
+
+  <div class="actions">
+    <button class="btn" type="submit">{{ editing() ? 'Save changes' : 'Add to pack' }}</button>
+    @if (editing()) {
+      <button class="btn secondary" type="button" (click)="cancel()">Cancel</button>
+    }
+  </div>
+</form>

@@ -1,0 +1,39 @@
+name: Regulatory data refresh
+
+# Monthly: re-import 40 CFR 261 and 49 CFR 172/177 tables from eCFR. If anything changed, open a
+# pull request so a person reviews every regulatory change (with tests) before it ships.
+on:
+  schedule:
+    - cron: '17 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Import from eCFR
+        run: npm run data:import
+      - name: Test against new data
+        run: npm test --workspace @alp/domain
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/regulatory-data
+          commit-message: 'chore(data): refresh regulatory datasets from eCFR'
+          title: 'Regulatory data refresh from eCFR'
+          body: |
+            Automated monthly import of 40 CFR 261.24, 261.33 and 49 CFR 172.101 (incl. Appendices A and B), 177.848 from the eCFR API.
+
+            **Review before merging:** check the diff of `packages/domain/src/data/*.json` for changes that affect classification, lab packing or segregation rules, and confirm against the Federal Register notice.
+          labels: regulatory-data
+          add-paths: packages/domain/src/data/*.json

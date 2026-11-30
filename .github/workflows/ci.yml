@@ -1,0 +1,95 @@
+name: CI
+
+# Runs on pull requests, and on main via deploy.yml (which calls this workflow first).
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - name: Build domain package (consumed by API and web)
+        run: npm run build --workspace @alp/domain
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Unit tests with coverage thresholds
+        run: npm test
+      - name: Verify regulatory data matches the parser
+        run: |
+          # Re-parsing cached eCFR text is not possible in CI (snapshots are not committed), so
+          # check the committed data loads and passes the integrity tests (part of npm test).
+          test -s packages/domain/src/data/dot-hmt.json
+      - name: Build API bundle and web app
+        run: |
+          npm run build --workspace @alp/api
+          npm run build --workspace @alp/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: |
+            apps/api/dist/lambda
+            apps/web/dist/web/browser
+          retention-days: 7
+          if-no-files-found: error
+
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Fail on high or critical advisories in production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  infra:
+    name: Terraform checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '~1.16'
+      - run: terraform fmt -check -recursive infra
+      - name: Validate each stack
+        run: |
+          mkdir -p apps/api/dist/lambda && echo 'export const handler = () => {}' > apps/api/dist/lambda/index.mjs
+          for dir in infra/bootstrap infra/envs/dev infra/envs/prod; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+      - uses: terraform-linters/setup-tflint@v4
+      - run: tflint --init --config "$PWD/infra/.tflint.hcl"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: tflint --recursive --chdir infra --config "$PWD/infra/.tflint.hcl"
+      - name: IaC security scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: infra
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          trivyignores: infra/.trivyignore

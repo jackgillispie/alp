@@ -1,0 +1,198 @@
+<p><a routerLink="/">← New search</a></p>
+
+<div aria-live="polite">
+  @if (error()) {
+    <div class="sev sev-violation" role="alert"><strong>Error:</strong> {{ error() }}</div>
+  } @else if (!assessment()) {
+    <p role="status">Loading assessment…</p>
+  }
+  @if (added()) {
+    <div class="sev sev-ok" role="status">
+      {{ added() }} <a routerLink="/pack">Open lab pack</a>
+    </div>
+  }
+</div>
+
+@if (assessment(); as a) {
+  <h1>{{ a.profile.name }}</h1>
+
+  <section class="card" aria-labelledby="id-h">
+    <h2 id="id-h">Identity</h2>
+    <dl class="facts">
+      <dt>CAS</dt>
+      <dd>{{ a.profile.cas.join(', ') || 'None found' }}</dd>
+      @if (a.profile.formula) {
+        <dt>Formula</dt>
+        <dd>{{ a.profile.formula }}</dd>
+      }
+      <dt>UN/NA</dt>
+      <dd>{{ a.profile.unNumbers.join(', ') || 'None listed' }}</dd>
+      @if (a.profile.flashPointC !== undefined) {
+        <dt>Flash point</dt>
+        <dd>
+          {{ a.profile.flashPointC }} °C ({{ cToF(a.profile.flashPointC) }} °F), lowest reported
+        </dd>
+      }
+      @if (a.profile.boilingPointC !== undefined) {
+        <dt>Boiling point</dt>
+        <dd>{{ a.profile.boilingPointC }} °C, lowest reported</dd>
+      }
+      @if (a.profile.synonyms.length) {
+        <dt>Also known as</dt>
+        <dd>{{ a.profile.synonyms.slice(0, 6).join(' · ') }}</dd>
+      }
+    </dl>
+    <p class="cite">
+      @for (s of a.profile.sources; track s.url) {
+        <a [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.name }}</a>
+      }
+    </p>
+  </section>
+
+  @if (a.issues.length) {
+    <section aria-labelledby="issues-h">
+      <h2 id="issues-h">Before you handle or pack</h2>
+      <alp-issue-list [issues]="a.issues" />
+    </section>
+  }
+
+  <section class="card" aria-labelledby="ghs-h">
+    <h2 id="ghs-h">GHS hazards</h2>
+    @if (a.profile.signalWord) {
+      <p><strong>Signal word:</strong> {{ a.profile.signalWord }}</p>
+    }
+    @if (a.profile.pictograms.length) {
+      <ul class="pictos" aria-label="Pictograms">
+        @for (p of a.profile.pictograms; track p) {
+          <li class="badge">{{ p }}</li>
+        }
+      </ul>
+    }
+    @if (a.profile.hazardStatements.length) {
+      <ul>
+        @for (h of a.profile.hazardStatements; track h.code) {
+          <li>
+            <strong>{{ h.code }}</strong> {{ h.text }}
+          </li>
+        }
+      </ul>
+      <p class="cite">
+        Combined from all classifications reported to PubChem; some apply only to certain
+        concentrations.
+      </p>
+    } @else {
+      <p>No GHS classification reported.</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="rcra-h">
+    <h2 id="rcra-h">EPA RCRA (40 CFR 261)</h2>
+    @for (l of a.rcra.listed; track l.waste.code) {
+      <div class="sev sev-warning">
+        <strong>{{ l.waste.code }}</strong> {{ l.waste.list }}-listed ({{
+          l.waste.list === 'P' ? 'acute hazardous' : 'toxic'
+        }}) when discarded as an unused commercial chemical product. Hazard codes
+        {{ l.waste.hazardCodes.join(', ') }}. Matched by
+        {{ l.matchedBy === 'cas' ? 'CAS number' : 'name — confirm the CAS' }}.
+        <div class="cite">40 CFR 261.33({{ l.waste.list === 'P' ? 'e' : 'f' }})</div>
+      </div>
+    }
+    @if (a.rcra.toxicity.length) {
+      <h3>Toxicity characteristic</h3>
+      <alp-finding-table
+        [findings]="a.rcra.toxicity"
+        caption="Toxicity characteristic constituents"
+      />
+    }
+    @if (!hasRcra()) {
+      <p>Not P- or U-listed and not a toxicity characteristic constituent.</p>
+    }
+    <p class="hint">
+      Ignitability (D001), corrosivity (D002) and reactivity (D003) depend on the waste as found:
+      concentration, mixture, pH. Evaluate them for the actual waste, using the
+      <a routerLink="/unknown">field test plan</a> if needed. F- and K-listings depend on the
+      generating process.
+    </p>
+  </section>
+
+  <section class="card" aria-labelledby="dot-h">
+    <h2 id="dot-h">DOT (49 CFR 172.101)</h2>
+    @if (byName().length) {
+      <h3>Entries matching the name</h3>
+      <alp-hmt-table [entries]="byName()" [selectable]="true" (selected)="addToPack($event)" />
+    }
+    @if (byId().length) {
+      <h3>Entries for UN numbers listed in PubChem</h3>
+      <p class="hint">
+        May include solutions, mixtures or related products. Choose the description that matches the
+        material.
+      </p>
+      <alp-hmt-table [entries]="byId()" [selectable]="true" (selected)="addToPack($event)" />
+    }
+
+    <h3>Flammability from properties</h3>
+    <p>
+      <span class="badge"
+        >{{ a.dot.flammableLiquid.hazardClass ?? 'Not flammable/combustible'
+        }}{{
+          a.dot.flammableLiquid.packingGroup ? ' PG ' + a.dot.flammableLiquid.packingGroup : ''
+        }}</span
+      >
+      {{ a.dot.flammableLiquid.basis }}
+    </p>
+    <p class="cite">{{ a.dot.flammableLiquid.citation }}</p>
+
+    @if (a.dot.ghsHints.length) {
+      <h3>Hazard classes suggested by GHS</h3>
+      <ul>
+        @for (h of a.dot.ghsHints; track h.hazardClass) {
+          <li>
+            <strong>Class {{ h.hazardClass }}</strong
+            >: {{ h.reason }}
+          </li>
+        }
+      </ul>
+      <p class="hint">
+        GHS and DOT criteria differ. Use these hints to check the classification, not to make it.
+      </p>
+    }
+    @if (a.dot.reportableQuantity; as rq) {
+      <p>
+        <strong>Hazardous substance:</strong> RQ {{ rq.rqPounds }} lb ({{ rq.rqKilograms }} kg) —
+        mark “RQ” when a package contains at least this amount.
+        <span class="cite">49 CFR 172.101 App. A</span>
+      </p>
+    }
+    @if (a.dot.marinePollutant; as mp) {
+      <p>
+        <strong>{{ mp.severe ? 'Severe marine pollutant' : 'Marine pollutant' }}</strong>
+        <span class="cite">49 CFR 172.101 App. B</span>
+      </p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="compat-h">
+    <h2 id="compat-h">Compatibility groups</h2>
+    @if (a.reactiveGroups.length) {
+      <ul>
+        @for (g of a.reactiveGroups; track g) {
+          <li>{{ groups[g] }}</li>
+        }
+      </ul>
+    } @else {
+      <p>None suggested. Assign groups manually when adding to a lab pack.</p>
+    }
+  </section>
+
+  <details class="card">
+    <summary>Regulatory data sources</summary>
+    <ul>
+      @for (s of a.sources; track s.citation) {
+        <li>
+          <a [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.citation }}</a> (eCFR
+          {{ s.ecfrDate }})
+        </li>
+      }
+    </ul>
+  </details>
+}

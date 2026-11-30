@@ -1,0 +1,29 @@
+node_modules/
+dist/
+coverage/
+.angular/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+
+# Copied from node_modules at build time (see apps/web/scripts/copy-ocr-assets.mjs).
+apps/web/public/ocr/
+
+# Raw eCFR downloads are re-fetched by the importer; only generated JSON is committed.
+packages/domain/scripts/ecfr-snapshots/
+
+# Terraform
+.terraform/
+.build/
+terraform.tfvars
+backend.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.tfstate.lock.info

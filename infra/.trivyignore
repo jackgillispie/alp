@@ -1,0 +1,6 @@
+# Accepted risks. Each entry needs a reason; review when the data stored changes.
+
+# AWS-0132 web bucket: holds only the public static web app (served to anyone via CloudFront).
+# SSE-S3 encryption at rest is applied; a customer-managed KMS key adds cost and CloudFront key
+# policy coupling without protecting anything confidential.
+AWS-0132

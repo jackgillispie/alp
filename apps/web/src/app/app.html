@@ -1,0 +1,50 @@
+<a class="skip-link" href="#main" (click)="focusMain($event)">Skip to main content</a>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">⚗</span>
+    <span>ALP Field Chemist</span>
+    @if (environment !== 'prod') {
+      <span class="badge env">{{ environment }}</span>
+    }
+  </div>
+  <nav aria-label="Main">
+    <ul>
+      @for (item of nav; track item.path) {
+        <li>
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: item.exact }"
+          >
+            {{ item.label }}
+            @if (item.path === '/pack' && pack.items().length) {
+              <span class="count">
+                {{ pack.items().length }}<span class="visually-hidden"> items</span>
+              </span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+  @if (auth.enabled && auth.signedIn()) {
+    <div class="user">
+      <span class="hint">{{ auth.email() }}</span>
+      <button class="btn secondary" type="button" (click)="auth.logout()">Sign out</button>
+    </div>
+  }
+</header>
+
+<main id="main" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer>
+  <p>
+    Decision support for trained personnel. Verify every determination against the current
+    regulations, the SDS, and your company procedures.
+    <a routerLink="/sources">Sources and limitations</a>
+  </p>
+</footer>
