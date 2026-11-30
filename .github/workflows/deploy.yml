@@ -39,7 +39,7 @@ jobs:
       TF_VAR_alert_emails: ${{ vars.ALERT_EMAILS || '[]' }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: build
           path: apps
